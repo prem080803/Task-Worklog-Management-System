@@ -1,4 +1,19 @@
 package com.newgen.task_worklog_management_system.service;
 
-public class EmployeeService {
+import com.newgen.task_worklog_management_system.dto.EmployeeRequest;
+import com.newgen.task_worklog_management_system.dto.EmployeeResponse;
+
+import java.util.List;
+
+public interface EmployeeService {
+
+    EmployeeResponse createEmployee(EmployeeRequest request);
+
+    EmployeeResponse getEmployeeById(Long id);
+
+    List<EmployeeResponse> getAllEmployees();
+
+    EmployeeResponse updateEmployee(Long id, EmployeeRequest request);
+
+    void deleteEmployee(Long id);
 }
