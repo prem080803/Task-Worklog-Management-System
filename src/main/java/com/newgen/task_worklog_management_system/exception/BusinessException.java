@@ -1,4 +1,8 @@
 package com.newgen.task_worklog_management_system.exception;
 
-public class BusinessException {
+public class BusinessException extends RuntimeException {
+
+    public BusinessException(String message) {
+        super(message);
+    }
 }
