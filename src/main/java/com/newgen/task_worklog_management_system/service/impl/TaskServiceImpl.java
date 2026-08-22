@@ -27,9 +27,14 @@ public class TaskServiceImpl implements TaskService {
     public TaskServiceImpl(
             TaskRepository taskRepository,
             EmployeeRepository employeeRepository) {
+
         this.taskRepository = taskRepository;
         this.employeeRepository = employeeRepository;
     }
+
+    // =========================================================
+    // CREATE TASK
+    // =========================================================
 
     @Override
     public TaskResponse createTask(TaskRequest request) {
@@ -39,7 +44,8 @@ public class TaskServiceImpl implements TaskService {
             throw new BusinessException("Task code already exists");
         }
 
-        // BR-05: Due date must not be before start date
+        // BR-05:
+        // Due date must not be before start date
         if (request.getDueDate().isBefore(request.getStartDate())) {
             throw new BusinessException(
                     "Due date cannot be before start date"
@@ -56,7 +62,8 @@ public class TaskServiceImpl implements TaskService {
                         )
                 );
 
-        // BR-01: Only active employees can be assigned
+        // BR-01:
+        // Only active employees can be assigned tasks
         if (employee.getStatus() != EmployeeStatus.ACTIVE) {
             throw new BusinessException(
                     "Only active employees can be assigned tasks"
@@ -69,14 +76,19 @@ public class TaskServiceImpl implements TaskService {
         // Assign employee
         task.setAssignedEmployee(employee);
 
-        // Default status
+        // New tasks start as OPEN
         task.setStatus(TaskStatus.OPEN);
 
-        // Save
+        // Save task
         Task savedTask = taskRepository.save(task);
 
+        // Convert entity to response
         return TaskMapper.toResponse(savedTask);
     }
+
+    // =========================================================
+    // GET TASK BY ID
+    // =========================================================
 
     @Override
     @Transactional(readOnly = true)
@@ -92,18 +104,72 @@ public class TaskServiceImpl implements TaskService {
         return TaskMapper.toResponse(task);
     }
 
+    // =========================================================
+    // GET ALL TASKS / FILTER / SORT
+    // =========================================================
+
     @Override
     @Transactional(readOnly = true)
-    public List<TaskResponse> getAllTasks() {
+    public List<TaskResponse> getAllTasks(
+            TaskStatus status,
+            Long assignedEmployeeId,
+            String sortDirection) {
 
-        return taskRepository.findAll()
-                .stream()
+        List<Task> tasks;
+
+        // Filter by status AND employee
+        if (status != null && assignedEmployeeId != null) {
+
+            tasks = taskRepository.findByStatusAndAssignedEmployeeId(
+                    status,
+                    assignedEmployeeId
+            );
+
+        }
+
+        // Filter by status only
+        else if (status != null) {
+
+            tasks = taskRepository.findByStatus(status);
+
+        }
+
+        // Filter by employee only
+        else if (assignedEmployeeId != null) {
+
+            tasks = taskRepository.findByAssignedEmployeeId(
+                    assignedEmployeeId
+            );
+
+        }
+
+        // Sort by due date descending
+        else if ("desc".equalsIgnoreCase(sortDirection)) {
+
+            tasks = taskRepository.findAllByOrderByDueDateDesc();
+
+        }
+
+        // Default:
+        // Sort by due date ascending
+        else {
+
+            tasks = taskRepository.findAllByOrderByDueDateAsc();
+        }
+
+        return tasks.stream()
                 .map(TaskMapper::toResponse)
                 .toList();
     }
 
+    // =========================================================
+    // UPDATE TASK
+    // =========================================================
+
     @Override
-    public TaskResponse updateTask(Long id, TaskRequest request) {
+    public TaskResponse updateTask(
+            Long id,
+            TaskRequest request) {
 
         Task task = taskRepository.findById(id)
                 .orElseThrow(() ->
@@ -112,13 +178,15 @@ public class TaskServiceImpl implements TaskService {
                         )
                 );
 
-        // BR-05
+        // BR-05:
+        // Due date must not be before start date
         if (request.getDueDate().isBefore(request.getStartDate())) {
             throw new BusinessException(
                     "Due date cannot be before start date"
             );
         }
 
+        // Find assigned employee
         Employee employee = employeeRepository
                 .findById(request.getAssignedEmployeeId())
                 .orElseThrow(() ->
@@ -128,13 +196,15 @@ public class TaskServiceImpl implements TaskService {
                         )
                 );
 
-        // BR-01
+        // BR-01:
+        // Only active employees can be assigned tasks
         if (employee.getStatus() != EmployeeStatus.ACTIVE) {
             throw new BusinessException(
                     "Only active employees can be assigned tasks"
             );
         }
 
+        // Update task fields
         task.setTaskCode(request.getTaskCode());
         task.setTitle(request.getTitle());
         task.setDescription(request.getDescription());
@@ -142,13 +212,20 @@ public class TaskServiceImpl implements TaskService {
         task.setDueDate(request.getDueDate());
         task.setAssignedEmployee(employee);
 
+        // Save updated task
         Task updatedTask = taskRepository.save(task);
 
         return TaskMapper.toResponse(updatedTask);
     }
 
+    // =========================================================
+    // UPDATE TASK STATUS
+    // =========================================================
+
     @Override
-    public void updateTaskStatus(Long id, TaskStatus status) {
+    public void updateTaskStatus(
+            Long id,
+            TaskStatus status) {
 
         Task task = taskRepository.findById(id)
                 .orElseThrow(() ->
@@ -157,10 +234,21 @@ public class TaskServiceImpl implements TaskService {
                         )
                 );
 
+        /*
+         * BR-03 will be implemented after the Worklog module.
+         *
+         * A task must have at least one worklog
+         * before it can be marked COMPLETED.
+         */
+
         task.setStatus(status);
 
         taskRepository.save(task);
     }
+
+    // =========================================================
+    // DELETE TASK
+    // =========================================================
 
     @Override
     public void deleteTask(Long id) {
@@ -171,6 +259,12 @@ public class TaskServiceImpl implements TaskService {
                                 "Task not found with id: " + id
                         )
                 );
+
+        /*
+         * BR-04 will be implemented after the Worklog module.
+         *
+         * A task with worklogs cannot be deleted.
+         */
 
         taskRepository.delete(task);
     }

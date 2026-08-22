@@ -25,7 +25,7 @@ public class EmployeeMapper {
                 .fullName(employee.getFullName())
                 .email(employee.getEmail())
                 .department(employee.getDepartment())
-                .department(employee.getDesignation())
+                .designation(employee.getDesignation())
                 .status(employee.getStatus())
                 .createdDate(employee.getCreatedDate())
                 .build();

@@ -1,6 +1,6 @@
 package com.newgen.task_worklog_management_system.repository;
 
-import com.newgen.task_worklog_management_system.entity.Employee;
+
 import com.newgen.task_worklog_management_system.entity.Task;
 import com.newgen.task_worklog_management_system.enums.TaskStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -23,4 +23,7 @@ public interface TaskRepository extends JpaRepository<Task, Long>{
             TaskStatus status,
             Long employeeId
     );
+    List<Task> findAllByOrderByDueDateAsc();
+
+    List<Task> findAllByOrderByDueDateDesc();
 }

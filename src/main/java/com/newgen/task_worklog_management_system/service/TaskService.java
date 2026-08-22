@@ -12,7 +12,11 @@ public interface TaskService {
 
     TaskResponse getTaskById(Long id);
 
-    List<TaskResponse> getAllTasks();
+    List<TaskResponse> getAllTasks(
+            TaskStatus status,
+            Long assignedEmployeeId,
+            String sortDirection
+    );
 
     TaskResponse updateTask(Long id, TaskRequest request);
 
