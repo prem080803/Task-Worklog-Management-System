@@ -11,6 +11,9 @@ import org.springframework.stereotype.Service;
 import com.newgen.task_worklog_management_system.entity.Employee;
 import com.newgen.task_worklog_management_system.exception.BusinessException;
 import com.newgen.task_worklog_management_system.mapper.EmployeeMapper;
+import com.newgen.task_worklog_management_system.enums.EmployeeStatus;
+import com.newgen.task_worklog_management_system.entity.Employee;
+import com.newgen.task_worklog_management_system.exception.ResourceNotFoundException;
 import java.util.List;
 import com.newgen.task_worklog_management_system.exception.ResourceNotFoundException;
 
@@ -88,6 +91,19 @@ public class EmployeeServiceImpl implements EmployeeService {
 
         return EmployeeMapper.toResponse(updateEmployee);
     }
+    @Override
+    public void updateEmployeeStatus(Long id, EmployeeStatus status) {
 
+        Employee employee = employeeRepository.findById(id)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException(
+                                "Employee not found with id: " + id
+                        )
+                );
+
+        employee.setStatus(status);
+
+        employeeRepository.save(employee);
+    }
 
 }
