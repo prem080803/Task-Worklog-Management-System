@@ -11,6 +11,7 @@ import com.newgen.task_worklog_management_system.exception.ResourceNotFoundExcep
 import com.newgen.task_worklog_management_system.mapper.TaskMapper;
 import com.newgen.task_worklog_management_system.repository.EmployeeRepository;
 import com.newgen.task_worklog_management_system.repository.TaskRepository;
+import com.newgen.task_worklog_management_system.repository.WorklogRepository;
 import com.newgen.task_worklog_management_system.service.TaskService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,13 +24,16 @@ public class TaskServiceImpl implements TaskService {
 
     private final TaskRepository taskRepository;
     private final EmployeeRepository employeeRepository;
+    private final WorklogRepository worklogRepository;
 
     public TaskServiceImpl(
             TaskRepository taskRepository,
-            EmployeeRepository employeeRepository) {
+            EmployeeRepository employeeRepository,
+            WorklogRepository worklogRepository )  {
 
         this.taskRepository = taskRepository;
         this.employeeRepository = employeeRepository;
+        this.worklogRepository = worklogRepository;
     }
 
     // =========================================================
@@ -234,18 +238,25 @@ public class TaskServiceImpl implements TaskService {
                         )
                 );
 
-        /*
-         * BR-03 will be implemented after the Worklog module.
-         *
-         * A task must have at least one worklog
-         * before it can be marked COMPLETED.
-         */
+        // BR-03:
+        // A task must have at least one worklog
+        // before it can be marked COMPLETED.
+        if (status == TaskStatus.COMPLETED) {
+
+            boolean hasWorklogs =
+                    worklogRepository.existsByTaskId(id);
+
+            if (!hasWorklogs) {
+                throw new BusinessException(
+                        "Task cannot be completed without at least one worklog"
+                );
+            }
+        }
 
         task.setStatus(status);
 
         taskRepository.save(task);
     }
-
     // =========================================================
     // DELETE TASK
     // =========================================================
@@ -260,11 +271,16 @@ public class TaskServiceImpl implements TaskService {
                         )
                 );
 
-        /*
-         * BR-04 will be implemented after the Worklog module.
-         *
-         * A task with worklogs cannot be deleted.
-         */
+        // BR-04:
+        // A task with worklogs cannot be deleted.
+        boolean hasWorklogs =
+                worklogRepository.existsByTaskId(id);
+
+        if (hasWorklogs) {
+            throw new BusinessException(
+                    "Task with worklogs cannot be deleted"
+            );
+        }
 
         taskRepository.delete(task);
     }
