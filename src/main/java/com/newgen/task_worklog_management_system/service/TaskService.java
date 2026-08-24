@@ -17,6 +17,7 @@ public interface TaskService {
             Long assignedEmployeeId,
             String sortDirection
     );
+    List<TaskResponse> getOverdueTasks();
 
     TaskResponse updateTask(Long id, TaskRequest request);
 

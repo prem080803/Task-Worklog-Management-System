@@ -15,7 +15,8 @@ import com.newgen.task_worklog_management_system.repository.WorklogRepository;
 import com.newgen.task_worklog_management_system.service.TaskService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
+import java.time.LocalDate;
+import java.util.Arrays;
 import java.util.List;
 
 @Service
@@ -283,5 +284,24 @@ public class TaskServiceImpl implements TaskService {
         }
 
         taskRepository.delete(task);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<TaskResponse> getOverdueTasks() {
+
+        List<TaskStatus> excludedStatuses = Arrays.asList(
+                TaskStatus.COMPLETED,
+                TaskStatus.CANCELLED
+        );
+
+        return taskRepository
+                .findByDueDateBeforeAndStatusNotIn(
+                        LocalDate.now(),
+                        excludedStatuses
+                )
+                .stream()
+                .map(TaskMapper::toResponse)
+                .toList();
     }
 }

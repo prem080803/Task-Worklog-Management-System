@@ -57,6 +57,14 @@ public class TaskController {
         );
     }
 
+    @GetMapping("/overdue")
+    public ResponseEntity<List<TaskResponse>> getOverdueTasks() {
+
+        return ResponseEntity.ok(
+                taskService.getOverdueTasks()
+        );
+    }
+
     @PutMapping("/{id}")
     public ResponseEntity<TaskResponse> updateTask(
             @PathVariable Long id,

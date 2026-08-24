@@ -26,4 +26,9 @@ public interface TaskRepository extends JpaRepository<Task, Long>{
     List<Task> findAllByOrderByDueDateAsc();
 
     List<Task> findAllByOrderByDueDateDesc();
+
+    List<Task> findByDueDateBeforeAndStatusNotIn(
+            java.time.LocalDate date,
+            List<TaskStatus> statuses
+    );
 }
