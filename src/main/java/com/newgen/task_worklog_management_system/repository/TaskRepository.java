@@ -31,4 +31,5 @@ public interface TaskRepository extends JpaRepository<Task, Long>{
             java.time.LocalDate date,
             List<TaskStatus> statuses
     );
+    long countByStatus(TaskStatus status);
 }
