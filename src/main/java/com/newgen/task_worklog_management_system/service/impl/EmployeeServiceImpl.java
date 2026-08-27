@@ -2,27 +2,23 @@ package com.newgen.task_worklog_management_system.service.impl;
 
 import com.newgen.task_worklog_management_system.dto.EmployeeRequest;
 import com.newgen.task_worklog_management_system.dto.EmployeeResponse;
+import com.newgen.task_worklog_management_system.entity.Employee;
+import com.newgen.task_worklog_management_system.enums.EmployeeStatus;
+import com.newgen.task_worklog_management_system.exception.BusinessException;
 import com.newgen.task_worklog_management_system.exception.ResourceNotFoundException;
+import com.newgen.task_worklog_management_system.mapper.EmployeeMapper;
 import com.newgen.task_worklog_management_system.repository.EmployeeRepository;
 import com.newgen.task_worklog_management_system.service.EmployeeService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.boot.jpa.autoconfigure.EntityManagerFactoryDependsOnPostProcessor;
 import org.springframework.stereotype.Service;
-import com.newgen.task_worklog_management_system.entity.Employee;
-import com.newgen.task_worklog_management_system.exception.BusinessException;
-import com.newgen.task_worklog_management_system.mapper.EmployeeMapper;
-import com.newgen.task_worklog_management_system.enums.EmployeeStatus;
-import com.newgen.task_worklog_management_system.entity.Employee;
-import com.newgen.task_worklog_management_system.exception.ResourceNotFoundException;
+
 import java.util.List;
-import com.newgen.task_worklog_management_system.exception.ResourceNotFoundException;
 
 @Service
 @RequiredArgsConstructor
 public class EmployeeServiceImpl implements EmployeeService {
 
     private final EmployeeRepository employeeRepository;
-    private final EntityManagerFactoryDependsOnPostProcessor entityManagerFactoryDependsOnPostProcessor;
 
     @Override
     public EmployeeResponse createEmployee(EmployeeRequest request) {
