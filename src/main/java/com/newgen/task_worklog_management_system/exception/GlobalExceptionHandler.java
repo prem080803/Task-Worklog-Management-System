@@ -33,6 +33,13 @@ public class GlobalExceptionHandler {
         );
     }
 
+    @ExceptionHandler(InvalidTaskStateException.class)
+    public ResponseEntity<Map<String, Object>> handleInvalidTaskStateException(InvalidTaskStateException exception){
+
+        return buildResponse(HttpStatus.CONFLICT
+                             ,exception.getMessage());
+    }
+
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<Map<String, Object>> handleValidationException(
             MethodArgumentNotValidException exception) {

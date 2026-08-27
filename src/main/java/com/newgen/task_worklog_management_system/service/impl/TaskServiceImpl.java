@@ -7,6 +7,7 @@ import com.newgen.task_worklog_management_system.entity.Task;
 import com.newgen.task_worklog_management_system.enums.EmployeeStatus;
 import com.newgen.task_worklog_management_system.enums.TaskStatus;
 import com.newgen.task_worklog_management_system.exception.BusinessException;
+import com.newgen.task_worklog_management_system.exception.InvalidTaskStateException;
 import com.newgen.task_worklog_management_system.exception.ResourceNotFoundException;
 import com.newgen.task_worklog_management_system.mapper.TaskMapper;
 import com.newgen.task_worklog_management_system.repository.EmployeeRepository;
@@ -56,7 +57,6 @@ public class TaskServiceImpl implements TaskService {
                     "Due date cannot be before start date"
             );
         }
-
         // Find assigned employee
         Employee employee = employeeRepository
                 .findById(request.getAssignedEmployeeId())
@@ -183,6 +183,10 @@ public class TaskServiceImpl implements TaskService {
                         )
                 );
 
+        if(task.getStatus() == TaskStatus.CANCELLED || task.getStatus() == TaskStatus.COMPLETED){
+            throw new InvalidTaskStateException("Cannot update cancelled or completed task");
+        }
+
         // BR-05:
         // Due date must not be before start date
         if (request.getDueDate().isBefore(request.getStartDate())) {
@@ -190,6 +194,7 @@ public class TaskServiceImpl implements TaskService {
                     "Due date cannot be before start date"
             );
         }
+
 
         // Find assigned employee
         Employee employee = employeeRepository
@@ -238,6 +243,10 @@ public class TaskServiceImpl implements TaskService {
                                 "Task not found with id: " + id
                         )
                 );
+
+        if(task.getStatus() == TaskStatus.CANCELLED || task.getStatus() == TaskStatus.COMPLETED){
+            throw new InvalidTaskStateException("Cannot update status of a cancelled or completed task");
+        }
 
         // BR-03:
         // A task must have at least one worklog
