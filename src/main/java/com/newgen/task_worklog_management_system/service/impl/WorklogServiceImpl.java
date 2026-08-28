@@ -2,6 +2,7 @@ package com.newgen.task_worklog_management_system.service.impl;
 
 import com.newgen.task_worklog_management_system.dto.WorklogRequest;
 import com.newgen.task_worklog_management_system.dto.WorklogResponse;
+import com.newgen.task_worklog_management_system.entity.Employee;
 import com.newgen.task_worklog_management_system.entity.Task;
 import com.newgen.task_worklog_management_system.entity.Worklog;
 import com.newgen.task_worklog_management_system.enums.TaskStatus;
@@ -34,16 +35,11 @@ public class WorklogServiceImpl implements WorklogService {
         this.taskRepository = taskRepository;
     }
 
-    // =========================================================
-    // CREATE WORKLOG
-    // =========================================================
-
     @Override
     public WorklogResponse createWorklog(
             Long taskId,
             WorklogRequest request) {
 
-        // Find task
         Task task = taskRepository.findById(taskId)
                 .orElseThrow(() ->
                         new ResourceNotFoundException(
@@ -51,8 +47,6 @@ public class WorklogServiceImpl implements WorklogService {
                         )
                 );
 
-        // BR-02:
-        // No worklogs allowed for completed/cancelled tasks
         if (task.getStatus() == TaskStatus.COMPLETED
                 || task.getStatus() == TaskStatus.CANCELLED) {
 
@@ -61,8 +55,6 @@ public class WorklogServiceImpl implements WorklogService {
             );
         }
 
-        // BR-06:
-        // Work date cannot be in the future
         if (request.getWorkDate().isAfter(LocalDate.now())) {
 
             throw new BusinessException(
@@ -70,13 +62,14 @@ public class WorklogServiceImpl implements WorklogService {
             );
         }
 
-        // Get employee assigned to the task
-        Long employeeId = task.getAssignedEmployee().getId();
+        Employee employee = task.getAssignedEmployee();
+        if (employee == null || employee.getId() == null) {
+            throw new BusinessException("Task must have an assigned employee");
+        }
 
-        // Calculate existing hours for this employee/date
         Double existingHours =
                 worklogRepository.getTotalHoursForEmployeeOnDate(
-                        employeeId,
+                        employee.getId(),
                         request.getWorkDate()
                 );
 
@@ -84,10 +77,7 @@ public class WorklogServiceImpl implements WorklogService {
             existingHours = 0.0;
         }
 
-        // BR-07:
-        // Maximum 12 hours per employee per day
-        double totalHours =
-                existingHours + request.getHoursWorked();
+        double totalHours = existingHours + request.getHoursWorked();
 
         if (totalHours > MAX_DAILY_HOURS) {
 
@@ -96,39 +86,25 @@ public class WorklogServiceImpl implements WorklogService {
             );
         }
 
-        // Convert request to entity
         Worklog worklog = WorklogMapper.toEntity(request);
-
-        // Assign task
         worklog.setTask(task);
+        worklog.setEmployee(employee);
 
-        // Save worklog
-        Worklog savedWorklog =
-                worklogRepository.save(worklog);
+        Worklog savedWorklog = worklogRepository.save(worklog);
 
-        // BR-08:
-        // First worklog changes OPEN → IN_PROGRESS
         if (task.getStatus() == TaskStatus.OPEN) {
-
             task.setStatus(TaskStatus.IN_PROGRESS);
-
             taskRepository.save(task);
         }
 
         return WorklogMapper.toResponse(savedWorklog);
     }
 
-    // =========================================================
-    // GET WORKLOGS BY TASK
-    // =========================================================
-
     @Override
     @Transactional(readOnly = true)
     public List<WorklogResponse> getWorklogsByTask(Long taskId) {
 
-        // Make sure task exists
         if (!taskRepository.existsById(taskId)) {
-
             throw new ResourceNotFoundException(
                     "Task not found with id: " + taskId
             );
@@ -140,10 +116,6 @@ public class WorklogServiceImpl implements WorklogService {
                 .map(WorklogMapper::toResponse)
                 .toList();
     }
-
-    // =========================================================
-    // UPDATE WORKLOG
-    // =========================================================
 
     @Override
     public WorklogResponse updateWorklog(
@@ -159,7 +131,6 @@ public class WorklogServiceImpl implements WorklogService {
 
         Task task = worklog.getTask();
 
-        // BR-02
         if (task.getStatus() == TaskStatus.COMPLETED
                 || task.getStatus() == TaskStatus.CANCELLED) {
 
@@ -168,7 +139,6 @@ public class WorklogServiceImpl implements WorklogService {
             );
         }
 
-        // BR-06
         if (request.getWorkDate().isAfter(LocalDate.now())) {
 
             throw new BusinessException(
@@ -176,45 +146,31 @@ public class WorklogServiceImpl implements WorklogService {
             );
         }
 
-        Long employeeId =
-                task.getAssignedEmployee().getId();
+        Employee employee = worklog.getEmployee();
+        if (employee == null || employee.getId() == null) {
+            throw new BusinessException(
+                    "Worklog does not have a recorded logging employee"
+            );
+        }
 
-        // Existing total includes the current worklog,
-        // so subtract it before checking the new value.
         Double existingHours =
                 worklogRepository.getTotalHoursForEmployeeOnDate(
-                        employeeId,
-                        worklog.getWorkDate()
+                        employee.getId(),
+                        request.getWorkDate()
                 );
 
         if (existingHours == null) {
             existingHours = 0.0;
         }
 
-        Double adjustedExistingHours =
-                existingHours - worklog.getHoursWorked();
+        double adjustedExistingHours = existingHours;
 
-        // If the work date changed, calculate hours
-        // for the new date instead.
-        if (!worklog.getWorkDate()
-                .equals(request.getWorkDate())) {
-
-            adjustedExistingHours =
-                    worklogRepository
-                            .getTotalHoursForEmployeeOnDate(
-                                    employeeId,
-                                    request.getWorkDate()
-                            );
-
-            if (adjustedExistingHours == null) {
-                adjustedExistingHours = 0.0;
-            }
+        if (worklog.getWorkDate().equals(request.getWorkDate())) {
+            adjustedExistingHours -= worklog.getHoursWorked();
         }
 
-        // BR-07
         double totalHours =
-                adjustedExistingHours
-                        + request.getHoursWorked();
+                adjustedExistingHours + request.getHoursWorked();
 
         if (totalHours > MAX_DAILY_HOURS) {
 
@@ -223,20 +179,14 @@ public class WorklogServiceImpl implements WorklogService {
             );
         }
 
-        // Update fields
         worklog.setWorkDate(request.getWorkDate());
         worklog.setHoursWorked(request.getHoursWorked());
         worklog.setDescription(request.getDescription());
 
-        Worklog updatedWorklog =
-                worklogRepository.save(worklog);
+        Worklog updatedWorklog = worklogRepository.save(worklog);
 
         return WorklogMapper.toResponse(updatedWorklog);
     }
-
-    // =========================================================
-    // DELETE WORKLOG
-    // =========================================================
 
     @Override
     public void deleteWorklog(Long id) {
@@ -250,7 +200,6 @@ public class WorklogServiceImpl implements WorklogService {
 
         Task task = worklog.getTask();
 
-        // BR-02
         if (task.getStatus() == TaskStatus.COMPLETED
                 || task.getStatus() == TaskStatus.CANCELLED) {
 

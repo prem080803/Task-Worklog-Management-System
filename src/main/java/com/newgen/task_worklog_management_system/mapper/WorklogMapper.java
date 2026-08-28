@@ -32,28 +32,13 @@ public class WorklogMapper {
 
         if (worklog.getTask() != null) {
 
-            response.setTaskId(
-                    worklog.getTask().getId()
-            );
+            response.setTaskId(worklog.getTask().getId());
+            response.setTaskCode(worklog.getTask().getTaskCode());
+        }
 
-            response.setTaskCode(
-                    worklog.getTask().getTaskCode()
-            );
-
-            if (worklog.getTask().getAssignedEmployee() != null) {
-
-                response.setEmployeeId(
-                        worklog.getTask()
-                                .getAssignedEmployee()
-                                .getId()
-                );
-
-                response.setEmployeeName(
-                        worklog.getTask()
-                                .getAssignedEmployee()
-                                .getFullName()
-                );
-            }
+        if (worklog.getEmployee() != null) {
+            response.setEmployeeId(worklog.getEmployee().getId());
+            response.setEmployeeName(worklog.getEmployee().getFullName());
         }
 
         return response;
