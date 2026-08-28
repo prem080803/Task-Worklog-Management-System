@@ -9,7 +9,6 @@ import com.newgen.task_worklog_management_system.enums.TaskStatus;
 import com.newgen.task_worklog_management_system.exception.BusinessException;
 import com.newgen.task_worklog_management_system.exception.ResourceNotFoundException;
 import com.newgen.task_worklog_management_system.mapper.WorklogMapper;
-import com.newgen.task_worklog_management_system.repository.EmployeeRepository;
 import com.newgen.task_worklog_management_system.repository.TaskRepository;
 import com.newgen.task_worklog_management_system.repository.WorklogRepository;
 import com.newgen.task_worklog_management_system.service.WorklogService;
@@ -27,16 +26,13 @@ public class WorklogServiceImpl implements WorklogService {
 
     private final WorklogRepository worklogRepository;
     private final TaskRepository taskRepository;
-    private final EmployeeRepository employeeRepository;
 
     public WorklogServiceImpl(
             WorklogRepository worklogRepository,
-            TaskRepository taskRepository,
-            EmployeeRepository employeeRepository) {
+            TaskRepository taskRepository) {
 
         this.worklogRepository = worklogRepository;
         this.taskRepository = taskRepository;
-        this.employeeRepository = employeeRepository;
     }
 
     @Override
