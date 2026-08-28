@@ -21,7 +21,7 @@ public interface WorklogRepository extends JpaRepository<Worklog, Long> {
     @Query("""
             SELECT COALESCE(SUM(w.hoursWorked), 0)
             FROM Worklog w
-            WHERE w.task.assignedEmployee.id = :employeeId
+            WHERE w.employee.id = :employeeId
             AND w.workDate = :workDate
             """)
     Double getTotalHoursForEmployeeOnDate(
